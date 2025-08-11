@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 )
 
 func main() {
@@ -46,15 +48,55 @@ func addTodo() {
 
 	var todo Todo
 
-	print("Name: ")
+	// Get ID (you might want to auto-generate this)
+	print("ID: ")
+	fmt.Scanln(&todo.ID)
+
+	// Get Title
+	print("Title: ")
 	fmt.Scanln(&todo.Title)
 
-	print("Due Date: ")
-	fmt.Scanln(&todo.DueDate)
+	// Get Completed status
+	print("Completed (true/false): ")
+	var completedStr string
+	fmt.Scanln(&completedStr)
+	todo.Completed = completedStr == "true"
 
-	print("Priority: ")
-	fmt.Scanln(&todo.Priority)
+	// Get Due Date
+	print("Due Date (YYYY-MM-DD): ")
+	var dueDateStr string
+	fmt.Scanln(&dueDateStr)
+	dueDate, err := time.Parse("2006-01-02", dueDateStr)
+	if err != nil {
+		fmt.Printf("Invalid date format: %v\n", err)
+		return
+	}
+	todo.DueDate = dueDate
 
-	os.WriteFile(FilePath, []byte(todo), 0644)
+	// Get Priority
+	print("Priority (0=Low, 1=Medium, 2=High): ")
+	var priorityInt int
+	fmt.Scanln(&priorityInt)
+	if priorityInt < 0 || priorityInt > 2 {
+		fmt.Println("Invalid priority. Using Low priority.")
+		priorityInt = 0
+	}
+	todo.Priority = Priority(priorityInt)
+
+	// Set CreatedAt to current time
+	todo.CreatedAt = time.Now()
+
+	// Convert todo to JSON bytes
+	todoBytes, err := json.Marshal(todo)
+	if err != nil {
+		fmt.Printf("Error marshaling todo: %v\n", err)
+		return
+	}
+
+	// Add newline for readability
+	todoBytes = append(todoBytes, '\n')
+	data = append(data, todoBytes...)
+
+	os.WriteFile(FilePath, data, 0644)
 
 }
